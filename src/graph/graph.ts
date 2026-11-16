@@ -206,3 +206,9 @@ export function setWeight(graph: Graph, edgeId: string, text: string): Result<Gr
     graph: { ...graph, edges: graph.edges.map((e) => (e.id === edgeId ? updated : e)) },
   }
 }
+
+/** Delete an edge. Unknown ids are a no-op. */
+export function deleteEdge(graph: Graph, edgeId: string): Graph {
+  if (!graph.edges.some((e) => e.id === edgeId)) return graph
+  return { ...graph, edges: graph.edges.filter((e) => e.id !== edgeId) }
+}
