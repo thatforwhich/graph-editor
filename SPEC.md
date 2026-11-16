@@ -22,7 +22,7 @@ Owner: Andreas. Built by the agent on agentbox, one milestone per pull request.
 | End | Double circle | Any number |
 
 - **Adding:** drag a node kind from the panel and drop it on the canvas: it appears where it was dropped.
-- **Label:** auto-assigned `q0`, `q1`, `q2`, … (next unused number; numbers of deleted nodes may be reused). Double-click a node to edit its label; Enter or click away saves; Escape cancels; an empty label is refused (keeps the old one). Labels need not be unique.
+- **Label:** auto-assigned `q0`, `q1`, `q2`, … (smallest n such that no current node is labeled `qn`; numbers of deleted or renamed nodes may be reused). Double-click a node to edit its label; Enter or click away saves; Escape cancels; an empty label is refused (keeps the old one). Labels need not be unique.
 - **Moving:** drag a node on the canvas; all edges attached to it follow continuously.
 - Nodes have connection handles for drawing edges (see §3).
 
@@ -31,7 +31,7 @@ Owner: Andreas. Built by the agent on agentbox, one milestone per pull request.
 - **Creating:** with an edge type active in the panel, drag from one node's handle to another node (or the same node, see self-loops). The new edge gets the active type. Changing the active type later does not change existing edges.
 - **Directed:** arrowhead at the target end. **Undirected:** no arrowheads.
 - **Weighted:** shows its weight as a label at the middle of the edge. New weighted edges start with weight `1`. Double-click the label to edit.
-  - **Numbers only:** an optional minus sign, digits, and an optional decimal part (e.g. `3`, `-2`, `0.5`, `-2.5`). Surrounding spaces are trimmed. Anything else (`abc`, empty, `1,5`, `--2`) is refused with a visible hint and the old value is kept. Scientific notation is not required.
+  - **Integers only:** an optional minus sign followed by digits (e.g. `3`, `0`, `-2`, `-15`). Surrounding spaces are trimmed. Anything else (`abc`, empty, `0.5`, `-2.5`, `1,5`, `--2`, `+3`) is refused with a visible hint and the old value is kept.
 - **Unweighted:** no label.
 - **Self-loops: allowed.** An edge from a node to itself is drawn as a visible loop above the node (with arrowhead if directed, weight label if weighted). Must not collapse into an invisible zero-length line.
 - **No parallel edges** (rule decided for v1):
@@ -62,7 +62,7 @@ Saving/loading (the diagram resets on reload) · undo/redo · multi-select · si
 1. Drag Start, State, End onto the canvas → three nodes with labels q0, q1, q2 and the right looks.
 2. A second Start is refused with a message.
 3. With each of the four edge types, connect two nodes → arrowheads/labels match the type.
-4. A weighted edge's weight can be changed to `-2.5`; `abc` is refused and the old weight stays.
+4. A weighted edge's weight can be changed to `-2`; `abc` and `2.5` are refused and the old weight stays.
 5. A self-loop on a node is clearly visible, with arrow/weight as its type requires.
 6. A second edge between already-connected nodes is refused per §3 (and `A→B` + `B→A` directed is allowed).
 7. Moving a node keeps all its edges (including self-loops) attached.
