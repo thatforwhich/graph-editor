@@ -21,6 +21,7 @@ import {
   deleteEdge,
   deleteNode,
   emptyGraph,
+  reconnectEdge,
   moveNode,
   renameNode,
   setWeight,
@@ -45,6 +46,15 @@ interface EditorState {
   graph: Graph
   nodes: FlowNode[]
   edges: FlowEdge[]
+}
+
+/** Id of the diagram node under a screen point, if any. */
+function nodeIdAt(x: number, y: number): string | null {
+  for (const el of document.elementsFromPoint(x, y)) {
+    const node = el.closest<HTMLElement>('.react-flow__node')
+    if (node?.dataset.id) return node.dataset.id
+  }
+  return null
 }
 
 const INITIAL_STATE: EditorState = { graph: emptyGraph(), nodes: [], edges: [] }
@@ -104,11 +114,15 @@ export function GraphEditor() {
     [commit],
   )
 
+  const isPointOverPanel = useCallback((x: number, y: number): boolean => {
+    const rect = panelRef.current?.getBoundingClientRect()
+    if (!rect) return false
+    return x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom
+  }, [])
+
   const isOverPanel = (event: MouseEvent | TouchEvent): boolean => {
     const p = pointerOf(event)
-    const rect = panelRef.current?.getBoundingClientRect()
-    if (!p || !rect) return false
-    return p.x >= rect.left && p.x <= rect.right && p.y >= rect.top && p.y <= rect.bottom
+    return p !== null && isPointOverPanel(p.x, p.y)
   }
 
   const onNodesChange = useCallback(
@@ -172,8 +186,18 @@ export function GraphEditor() {
     () => ({
       renameNode: (id, label) => tryApply((g) => renameNode(g, id, label)),
       setWeight: (edgeId, text) => tryApply((g) => setWeight(g, edgeId, text)),
+      edgeEndMove: (x, y) => setOverPanel(isPointOverPanel(x, y)),
+      edgeEndDrop: (edgeId, end, x, y) => {
+        setOverPanel(false)
+        if (isPointOverPanel(x, y)) {
+          commit(deleteEdge(stateRef.current.graph, edgeId))
+          return
+        }
+        const nodeId = nodeIdAt(x, y)
+        if (nodeId) tryApply((g) => reconnectEdge(g, edgeId, end, nodeId))
+      },
     }),
-    [tryApply],
+    [tryApply, commit, isPointOverPanel],
   )
 
   return (

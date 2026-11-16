@@ -9,6 +9,7 @@ import {
   emptyGraph,
   moveNode,
   parseWeight,
+  reconnectEdge,
   setWeight,
   type EdgeKind,
   type Graph,
@@ -228,5 +229,82 @@ describe('deleteEdge', () => {
   it('ignores unknown ids', () => {
     const { g } = abc()
     expect(deleteEdge(g, 'nope')).toBe(g)
+  })
+})
+
+describe('reconnectEdge', () => {
+  it('moves the target end, keeping id, type and weight', () => {
+    const { g, A, B, C } = abc()
+    const g1 = chain(g, [A, B, DW])
+    const w = setWeight(g1, g1.edges[0].id, '-4')
+    if (!w.ok) throw new Error(w.error)
+    const r = reconnectEdge(w.graph, g1.edges[0].id, 'target', C)
+    expect(r.ok && r.value).toEqual({ ...w.value, target: C })
+    expect(r.ok && r.graph.edges).toHaveLength(1)
+  })
+
+  it('moves the source end', () => {
+    const { g, A, B, C } = abc()
+    const g1 = chain(g, [A, B, DU])
+    const r = reconnectEdge(g1, g1.edges[0].id, 'source', C)
+    expect(r.ok && [r.value.source, r.value.target]).toEqual([C, B])
+  })
+
+  it('can turn an edge into a self-loop and back', () => {
+    const { g, A, B } = abc()
+    const g1 = chain(g, [A, B, DU])
+    const loop = reconnectEdge(g1, g1.edges[0].id, 'target', A)
+    expect(loop.ok && [loop.value.source, loop.value.target]).toEqual([A, A])
+    if (!loop.ok) return
+    const back = reconnectEdge(loop.graph, g1.edges[0].id, 'source', B)
+    expect(back.ok && [back.value.source, back.value.target]).toEqual([B, A])
+  })
+
+  it('dropping the end on the same node changes nothing', () => {
+    const { g, A, B } = abc()
+    const g1 = chain(g, [A, B, DU])
+    const r = reconnectEdge(g1, g1.edges[0].id, 'target', B)
+    expect(r.ok && r.graph).toBe(g1)
+  })
+
+  it('applies the parallel-edge rule (directed duplicate)', () => {
+    const { g, A, B, C } = abc()
+    const g1 = chain(g, [A, B, DU], [A, C, DU])
+    expect(reconnectEdge(g1, g1.edges[1].id, 'target', B)).toEqual({
+      ok: false,
+      error: MESSAGES.alreadyConnected,
+    })
+  })
+
+  it('allows reversing onto an existing opposite directed edge (A→B + B→A)', () => {
+    const { g, A, B, C } = abc()
+    const g1 = chain(g, [A, B, DU], [C, A, DU])
+    const r = reconnectEdge(g1, g1.edges[1].id, 'source', B) // C→A becomes B→A
+    expect(r.ok).toBe(true)
+  })
+
+  it('applies the parallel-edge rule (undirected blocks any edge)', () => {
+    const { g, A, B, C } = abc()
+    const g1 = chain(g, [A, B, UU], [C, B, DU])
+    expect(reconnectEdge(g1, g1.edges[1].id, 'source', A).ok).toBe(false)
+    const g2 = chain(g, [A, B, DU], [A, C, UW])
+    expect(reconnectEdge(g2, g2.edges[1].id, 'target', B).ok).toBe(false)
+  })
+
+  it('does not count the edge itself as a parallel edge', () => {
+    const { g, A, B } = abc()
+    const g1 = chain(g, [A, B, UU])
+    // A–B becomes the self-loop B–B; the old A–B edge (itself) must not block this.
+    expect(reconnectEdge(g1, g1.edges[0].id, 'source', B).ok).toBe(true)
+  })
+
+  it('refuses unknown edges and nodes', () => {
+    const { g, A, B } = abc()
+    const g1 = chain(g, [A, B, DU])
+    expect(reconnectEdge(g1, 'nope', 'target', A)).toEqual({ ok: false, error: MESSAGES.unknownEdge })
+    expect(reconnectEdge(g1, g1.edges[0].id, 'target', 'nope')).toEqual({
+      ok: false,
+      error: MESSAGES.unknownNode,
+    })
   })
 })
