@@ -78,6 +78,21 @@ body,
   letter-spacing: 0.01em;
 }
 
+.app-header__logo {
+  flex-shrink: 0;
+}
+
+.app-header__text {
+  min-width: 0; /* lets the subtitle shrink and truncate */
+}
+
+.app-header h1,
+.app-header p {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .app-header p {
   margin: 2px 0 0;
   font-size: 13px;
@@ -92,6 +107,7 @@ body,
   flex: 0 0 220px;
   overflow-x: hidden;
   overflow-y: auto;
+  scrollbar-width: thin;
   padding: 20px 16px;
   background: var(--surface);
   border-right: 1px solid var(--line);
@@ -177,6 +193,8 @@ body,
 }
 
 .palette-item__note {
+  flex-shrink: 0;
+  white-space: nowrap;
   margin-left: auto;
   padding: 1px 7px;
   font-size: 11px;
@@ -187,6 +205,7 @@ body,
 
 .palette-icon {
   --c: var(--state);
+  flex-shrink: 0;
   position: relative;
   width: 20px;
   height: 20px;
@@ -246,7 +265,10 @@ body,
   padding: 9px 16px;
   color: #fff;
   background: rgba(30, 35, 53, 0.92);
-  border-radius: 999px;
+  max-width: calc(100% - 32px);
+  width: max-content;
+  text-align: center;
+  border-radius: 18px;
   box-shadow: var(--shadow-md);
   pointer-events: none;
   animation: message-in 160ms ease-out;
@@ -492,4 +514,134 @@ body,
   font-size: 9px;
   font-weight: 700;
   fill: var(--accent);
+}
+
+/* ---------- Smaller windows ---------- */
+
+/* Narrower windows: slimmer side panel so the canvas keeps most of the width. */
+@media (max-width: 900px) {
+  .side-panel {
+    flex-basis: 190px;
+    padding: 16px 12px;
+  }
+
+  .app-header {
+    padding: 12px 18px;
+  }
+}
+
+@media (max-width: 640px) {
+  .app-header {
+    gap: 10px;
+    padding: 10px 14px;
+  }
+
+  .app-header__logo {
+    width: 28px;
+    height: 28px;
+  }
+
+  .app-header h1 {
+    font-size: 17px;
+  }
+
+  .app-header p {
+    display: none;
+  }
+
+  .side-panel {
+    flex-basis: 156px;
+    padding: 12px 10px;
+  }
+
+  .palette-item {
+    gap: 8px;
+    padding: 6px 8px;
+  }
+
+  .palette-item__note {
+    padding: 0 5px;
+    font-size: 10px;
+  }
+
+  .edge-option {
+    padding: 4px 6px;
+    font-size: 11.5px;
+  }
+
+  .edge-preview {
+    width: 28px;
+  }
+
+  .side-panel__hint {
+    font-size: 11px;
+  }
+
+  .discard-overlay {
+    font-size: 14px;
+  }
+}
+
+/* Short windows: compact header and panel so the canvas keeps most of the height. */
+@media (max-height: 640px) {
+  .app-header {
+    padding-top: 8px;
+    padding-bottom: 8px;
+  }
+
+  .app-header__logo {
+    width: 28px;
+    height: 28px;
+  }
+
+  .app-header h1 {
+    font-size: 17px;
+  }
+
+  .app-header p {
+    margin-top: 0;
+    font-size: 12px;
+  }
+
+  .side-panel {
+    padding-top: 12px;
+    padding-bottom: 12px;
+  }
+
+  .side-panel h2 {
+    margin-bottom: 8px;
+  }
+
+  .side-panel section + section {
+    margin-top: 14px;
+  }
+
+  .palette {
+    gap: 6px;
+  }
+
+  .palette-item {
+    padding-top: 5px;
+    padding-bottom: 5px;
+  }
+
+  .edge-picker {
+    gap: 2px;
+  }
+
+  .edge-option {
+    padding-top: 3px;
+    padding-bottom: 3px;
+  }
+
+  .side-panel__hint {
+    margin-top: 14px;
+  }
+}
+
+@media (max-height: 480px) {
+  .app-header p,
+  .side-panel__hint {
+    display: none;
+  }
 }
