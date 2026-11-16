@@ -12,11 +12,13 @@ import {
   type EdgeTypes,
   type NodeChange,
   type NodeTypes,
+  type OnDelete,
   type OnNodeDrag,
 } from '@xyflow/react'
 import {
   addNode,
   connect,
+  deleteEdge,
   deleteNode,
   emptyGraph,
   moveNode,
@@ -37,6 +39,7 @@ import { GraphActionsContext, type GraphActions } from './graphActions'
 const nodeTypes: NodeTypes = { circle: CircleNode }
 const edgeTypes: EdgeTypes = { graph: GraphEdge }
 const MESSAGE_MS = 2500
+const DELETE_KEYS = ['Delete', 'Backspace']
 
 interface EditorState {
   graph: Graph
@@ -115,7 +118,7 @@ export function GraphEditor() {
         for (const c of changes) {
           if (c.type === 'position' && c.position) graph = moveNode(graph, c.id, c.position)
         }
-        // Removals only happen through the graph model (see onNodeDragStop); ignore them here.
+        // Removals go through the graph model (onNodeDragStop, onDelete); ignore them here.
         const allowed = changes.filter(
           (c) => c.type !== 'remove' && c.type !== 'add' && c.type !== 'replace',
         )
@@ -133,6 +136,14 @@ export function GraphEditor() {
   const onConnect = (c: Connection) => {
     const option = EDGE_KIND_OPTIONS.find((o) => o.key === edgeKindKey) ?? EDGE_KIND_OPTIONS[0]
     tryApply((g) => connect(g, c.source, c.target, option.kind))
+  }
+
+  /** Delete/Backspace on the selection (React Flow skips this while typing in an input). */
+  const onDelete: OnDelete<FlowNode, FlowEdge> = ({ nodes, edges }) => {
+    let graph = stateRef.current.graph
+    for (const e of edges) graph = deleteEdge(graph, e.id)
+    for (const n of nodes) graph = deleteNode(graph, n.id)
+    commit(graph)
   }
 
   const onNodeDrag: OnNodeDrag<FlowNode> = (event) => setOverPanel(isOverPanel(event))
@@ -189,7 +200,11 @@ export function GraphEditor() {
               connectOnClick={false}
               onNodeDrag={onNodeDrag}
               onNodeDragStop={onNodeDragStop}
-              deleteKeyCode={null}
+              deleteKeyCode={DELETE_KEYS}
+              onDelete={onDelete}
+              // A click on empty canvas deselects even if the mouse moves a few pixels.
+              paneClickDistance={6}
+              nodeClickDistance={4}
               zoomOnDoubleClick={false}
               // Auto-pan would scroll the canvas while a node is dragged over the side panel.
               autoPanOnNodeDrag={false}

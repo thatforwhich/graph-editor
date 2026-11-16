@@ -4,6 +4,7 @@ import {
   MESSAGES,
   addNode,
   connect,
+  deleteEdge,
   deleteNode,
   emptyGraph,
   moveNode,
@@ -203,5 +204,29 @@ describe('edges and node changes', () => {
     const g1 = chain(g, [A, B, UU], [A, A, DU], [B, C, DU])
     const g2 = deleteNode(g1, A)
     expect(g2.edges.map((e) => [e.source, e.target])).toEqual([[B, C]])
+  })
+})
+
+describe('deleteEdge', () => {
+  it('removes only that edge and keeps both nodes', () => {
+    const { g, A, B, C } = abc()
+    const g1 = chain(g, [A, B, DU], [B, C, UW], [A, A, DU])
+    const g2 = deleteEdge(g1, g1.edges[1].id)
+    expect(g2.edges.map((e) => [e.source, e.target])).toEqual([
+      [A, B],
+      [A, A],
+    ])
+    expect(g2.nodes).toEqual(g1.nodes)
+  })
+
+  it('frees the pair so the nodes can be connected again', () => {
+    const { g, A, B } = abc()
+    const g1 = chain(g, [A, B, UU])
+    expect(connect(deleteEdge(g1, g1.edges[0].id), A, B, DU).ok).toBe(true)
+  })
+
+  it('ignores unknown ids', () => {
+    const { g } = abc()
+    expect(deleteEdge(g, 'nope')).toBe(g)
   })
 })
