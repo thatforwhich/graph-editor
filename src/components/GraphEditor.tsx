@@ -3,26 +3,48 @@ import {
   Background,
   Controls,
   ReactFlow,
+  ConnectionMode,
+  applyEdgeChanges,
   applyNodeChanges,
   useReactFlow,
+  type Connection,
+  type EdgeChange,
+  type EdgeTypes,
   type NodeChange,
   type NodeTypes,
   type OnNodeDrag,
 } from '@xyflow/react'
-import { addNode, deleteNode, emptyGraph, moveNode, renameNode, type Graph, type Result } from '../graph'
+import {
+  addNode,
+  connect,
+  deleteNode,
+  emptyGraph,
+  moveNode,
+  renameNode,
+  setWeight,
+  type Graph,
+  type Result,
+} from '../graph'
+import { GraphEdge } from './edges/GraphEdge'
+import { DEFAULT_EDGE_KIND_KEY, EDGE_KIND_OPTIONS } from './edgeKinds'
 import { CircleNode } from './nodes/CircleNode'
+import { Header } from './Header'
 import { SidePanel } from './SidePanel'
 import { NODE_KIND_MIME, NODE_SIZE, isNodeKind } from './dnd'
-import { syncNodes, type FlowNode } from './flowSync'
+import { syncEdges, syncNodes, type FlowEdge, type FlowNode } from './flowSync'
 import { GraphActionsContext, type GraphActions } from './graphActions'
 
 const nodeTypes: NodeTypes = { circle: CircleNode }
+const edgeTypes: EdgeTypes = { graph: GraphEdge }
 const MESSAGE_MS = 2500
 
 interface EditorState {
   graph: Graph
   nodes: FlowNode[]
+  edges: FlowEdge[]
 }
+
+const INITIAL_STATE: EditorState = { graph: emptyGraph(), nodes: [], edges: [] }
 
 function pointerOf(event: MouseEvent | TouchEvent): { x: number; y: number } | null {
   if ('clientX' in event) return { x: event.clientX, y: event.clientY }
@@ -31,7 +53,10 @@ function pointerOf(event: MouseEvent | TouchEvent): { x: number; y: number } | n
 }
 
 export function GraphEditor() {
-  const [state, setState] = useState<EditorState>({ graph: emptyGraph(), nodes: [] })
+  const [state, setState] = useState<EditorState>(INITIAL_STATE)
+  // Latest state, updated synchronously, so several actions in one tick never see stale data.
+  const stateRef = useRef(state)
+  const [edgeKindKey, setEdgeKindKey] = useState(DEFAULT_EDGE_KIND_KEY)
   const [message, setMessage] = useState<string | null>(null)
   const [overPanel, setOverPanel] = useState(false)
   const panelRef = useRef<HTMLElement>(null)
@@ -44,29 +69,36 @@ export function GraphEditor() {
     return () => clearTimeout(t)
   }, [message])
 
-  /** Apply a new graph from the model and re-sync React Flow nodes. */
-  const commit = useCallback((update: (g: Graph) => Graph) => {
-    setState((s) => {
-      const graph = update(s.graph)
-      return graph === s.graph ? s : { graph, nodes: syncNodes(graph, s.nodes) }
-    })
+  const update = useCallback((f: (s: EditorState) => EditorState) => {
+    const next = f(stateRef.current)
+    if (next === stateRef.current) return
+    stateRef.current = next
+    setState(next)
   }, [])
 
-  /**
-   * Run a model operation that may be refused. User actions are discrete events, so
-   * `state.graph` is current here. Shows the refusal message, if any.
-   */
+  /** Apply a new graph from the model and re-sync React Flow nodes and edges. */
+  const commit = useCallback(
+    (graph: Graph) =>
+      update((s) =>
+        graph === s.graph
+          ? s
+          : { graph, nodes: syncNodes(graph, s.nodes), edges: syncEdges(graph, s.edges) },
+      ),
+    [update],
+  )
+
+  /** Run a model operation that may be refused; shows the refusal message, if any. */
   const tryApply = useCallback(
     (op: (g: Graph) => Result<unknown>): boolean => {
-      const r = op(state.graph)
+      const r = op(stateRef.current.graph)
       if (!r.ok) {
         setMessage(r.error)
         return false
       }
-      commit(() => r.graph)
+      commit(r.graph)
       return true
     },
-    [state.graph, commit],
+    [commit],
   )
 
   const isOverPanel = (event: MouseEvent | TouchEvent): boolean => {
@@ -76,23 +108,38 @@ export function GraphEditor() {
     return p.x >= rect.left && p.x <= rect.right && p.y >= rect.top && p.y <= rect.bottom
   }
 
-  const onNodesChange = useCallback((changes: NodeChange<FlowNode>[]) => {
-    setState((s) => {
-      let graph = s.graph
-      for (const c of changes) {
-        if (c.type === 'position' && c.position) graph = moveNode(graph, c.id, c.position)
-      }
-      // Removals only happen through the graph model (see onNodeDragStop); ignore them here.
-      const allowed = changes.filter((c) => c.type !== 'remove' && c.type !== 'add' && c.type !== 'replace')
-      return { graph, nodes: applyNodeChanges(allowed, s.nodes) }
-    })
-  }, [])
+  const onNodesChange = useCallback(
+    (changes: NodeChange<FlowNode>[]) =>
+      update((s) => {
+        let graph = s.graph
+        for (const c of changes) {
+          if (c.type === 'position' && c.position) graph = moveNode(graph, c.id, c.position)
+        }
+        // Removals only happen through the graph model (see onNodeDragStop); ignore them here.
+        const allowed = changes.filter(
+          (c) => c.type !== 'remove' && c.type !== 'add' && c.type !== 'replace',
+        )
+        return { ...s, graph, nodes: applyNodeChanges(allowed, s.nodes) }
+      }),
+    [update],
+  )
+
+  const onEdgesChange = useCallback((changes: EdgeChange<FlowEdge>[]) => {
+    // Only selection is handled by React Flow; everything else goes through the graph model.
+    const allowed = changes.filter((c) => c.type === 'select')
+    update((s) => ({ ...s, edges: applyEdgeChanges(allowed, s.edges) }))
+  }, [update])
+
+  const onConnect = (c: Connection) => {
+    const option = EDGE_KIND_OPTIONS.find((o) => o.key === edgeKindKey) ?? EDGE_KIND_OPTIONS[0]
+    tryApply((g) => connect(g, c.source, c.target, option.kind))
+  }
 
   const onNodeDrag: OnNodeDrag<FlowNode> = (event) => setOverPanel(isOverPanel(event))
 
   const onNodeDragStop: OnNodeDrag<FlowNode> = (event, node) => {
     setOverPanel(false)
-    if (isOverPanel(event)) commit((g) => deleteNode(g, node.id))
+    if (isOverPanel(event)) commit(deleteNode(stateRef.current.graph, node.id))
   }
 
   const onDragOver = (e: DragEvent) => {
@@ -111,36 +158,52 @@ export function GraphEditor() {
   }
 
   const actions = useMemo<GraphActions>(
-    () => ({ renameNode: (id, label) => tryApply((g) => renameNode(g, id, label)) }),
+    () => ({
+      renameNode: (id, label) => tryApply((g) => renameNode(g, id, label)),
+      setWeight: (edgeId, text) => tryApply((g) => setWeight(g, edgeId, text)),
+    }),
     [tryApply],
   )
 
   return (
     <GraphActionsContext.Provider value={actions}>
       <div className="app">
-        <SidePanel ref={panelRef} discardActive={overPanel} />
-        <main className="canvas" onDragOver={onDragOver} onDrop={onDrop}>
-          <ReactFlow<FlowNode>
-            nodes={state.nodes}
-            edges={[]}
-            nodeTypes={nodeTypes}
-            onNodesChange={onNodesChange}
-            onNodeDrag={onNodeDrag}
-            onNodeDragStop={onNodeDragStop}
-            deleteKeyCode={null}
-            zoomOnDoubleClick={false}
-            // Auto-pan would scroll the canvas while a node is dragged over the side panel.
-            autoPanOnNodeDrag={false}
-          >
-            <Background gap={20} />
-            <Controls showInteractive={false} />
-          </ReactFlow>
-          {message && (
-            <div className="message" role="status">
-              {message}
-            </div>
-          )}
-        </main>
+        <Header />
+        <div className="workspace">
+          <SidePanel
+            ref={panelRef}
+            discardActive={overPanel}
+            activeEdgeKey={edgeKindKey}
+            onEdgeKindChange={setEdgeKindKey}
+          />
+          <main className="canvas" onDragOver={onDragOver} onDrop={onDrop}>
+            <ReactFlow<FlowNode, FlowEdge>
+              nodes={state.nodes}
+              edges={state.edges}
+              nodeTypes={nodeTypes}
+              edgeTypes={edgeTypes}
+              onNodesChange={onNodesChange}
+              onEdgesChange={onEdgesChange}
+              onConnect={onConnect}
+              connectionMode={ConnectionMode.Loose}
+              connectOnClick={false}
+              onNodeDrag={onNodeDrag}
+              onNodeDragStop={onNodeDragStop}
+              deleteKeyCode={null}
+              zoomOnDoubleClick={false}
+              // Auto-pan would scroll the canvas while a node is dragged over the side panel.
+              autoPanOnNodeDrag={false}
+            >
+              <Background gap={22} size={1.6} color="#c9cfdf" />
+              <Controls showInteractive={false} />
+            </ReactFlow>
+            {message && (
+              <div className="message" role="status">
+                {message}
+              </div>
+            )}
+          </main>
+        </div>
       </div>
     </GraphActionsContext.Provider>
   )

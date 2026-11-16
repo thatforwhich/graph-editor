@@ -54,9 +54,9 @@ describe('addNode', () => {
     expect(new Set(ids).size).toBe(ids.length)
   })
 
-  it('allows any number of state and end nodes', () => {
-    const g = build('state', 'state', 'state', 'end', 'end', 'end')
-    expect(g.nodes).toHaveLength(6)
+  it('allows any number of state nodes', () => {
+    const g = build('state', 'state', 'state', 'state')
+    expect(g.nodes).toHaveLength(4)
   })
 
   it('does not modify the input graph', () => {
@@ -78,6 +78,25 @@ describe('one start node rule', () => {
     let g = build('start')
     g = deleteNode(g, g.nodes[0].id)
     expect(addNode(g, 'start', at).ok).toBe(true)
+  })
+})
+
+describe('one end node rule', () => {
+  it('refuses a second end node with a message and adds nothing', () => {
+    const g = build('end', 'state')
+    const r = addNode(g, 'end', at)
+    expect(r).toEqual({ ok: false, error: MESSAGES.secondEnd })
+    expect(g.nodes).toHaveLength(2)
+  })
+
+  it('allows a new end node after the old one was deleted', () => {
+    let g = build('end')
+    g = deleteNode(g, g.nodes[0].id)
+    expect(addNode(g, 'end', at).ok).toBe(true)
+  })
+
+  it('allows one start and one end node together', () => {
+    expect(build('start', 'end').nodes).toHaveLength(2)
   })
 })
 
