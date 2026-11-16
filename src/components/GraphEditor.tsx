@@ -138,6 +138,33 @@ export function GraphEditor() {
     tryApply((g) => connect(g, c.source, c.target, option.kind))
   }
 
+  /** Deselect every node and edge (React Flow only does this for clicks on the canvas itself). */
+  const clearSelection = useCallback(
+    () =>
+      update((s) =>
+        s.nodes.some((n) => n.selected) || s.edges.some((e) => e.selected)
+          ? {
+              ...s,
+              nodes: s.nodes.map((n) => (n.selected ? { ...n, selected: false } : n)),
+              edges: s.edges.map((e) => (e.selected ? { ...e, selected: false } : e)),
+            }
+          : s,
+      ),
+    [update],
+  )
+
+  // Escape deselects (except while typing in a label or weight field).
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return
+      const t = e.target as HTMLElement | null
+      if (t?.closest('input, textarea, [contenteditable="true"]')) return
+      clearSelection()
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [clearSelection])
+
   /** Delete/Backspace on the selection (React Flow skips this while typing in an input). */
   const onDelete: OnDelete<FlowNode, FlowEdge> = ({ nodes, edges }) => {
     let graph = stateRef.current.graph
@@ -179,10 +206,14 @@ export function GraphEditor() {
   return (
     <GraphActionsContext.Provider value={actions}>
       <div className="app">
-        <Header />
+        {/* Clicks outside the canvas (header, side panel) also deselect. */}
+        <div onClick={clearSelection}>
+          <Header />
+        </div>
         <div className="workspace">
           <SidePanel
             ref={panelRef}
+            onClick={clearSelection}
             discardActive={overPanel}
             activeEdgeKey={edgeKindKey}
             onEdgeKindChange={setEdgeKindKey}
