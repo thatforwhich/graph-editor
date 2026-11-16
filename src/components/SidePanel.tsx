@@ -8,6 +8,8 @@ interface SidePanelProps {
   discardActive: boolean
   activeEdgeKey: string
   onEdgeKindChange: (key: string) => void
+  /** Clicks anywhere on the panel (deselects the diagram selection). */
+  onClick?: () => void
 }
 
 function EdgePreview({ option }: { option: EdgeKindOption }) {
@@ -31,7 +33,7 @@ function onDragStart(e: DragEvent<HTMLDivElement>, kind: NodeKind) {
 }
 
 export const SidePanel = forwardRef<HTMLElement, SidePanelProps>(function SidePanel(
-  { discardActive, activeEdgeKey, onEdgeKindChange },
+  { discardActive, activeEdgeKey, onEdgeKindChange, onClick },
   ref,
 ) {
   return (
@@ -39,6 +41,7 @@ export const SidePanel = forwardRef<HTMLElement, SidePanelProps>(function SidePa
       ref={ref}
       className={`side-panel${discardActive ? ' side-panel--discard' : ''}`}
       aria-label="Side panel"
+      onClick={onClick}
     >
       <div className="side-panel__scroll">
         <section>
