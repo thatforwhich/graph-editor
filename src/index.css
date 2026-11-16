@@ -105,14 +105,21 @@ body,
   position: relative;
   z-index: 10; /* above the canvas so dragged nodes pass underneath */
   flex: 0 0 220px;
-  overflow-x: hidden;
-  overflow-y: auto;
-  scrollbar-width: thin;
-  padding: 20px 16px;
+  display: flex;
+  min-height: 0;
   background: var(--surface);
   border-right: 1px solid var(--line);
   box-shadow: 2px 0 8px rgba(30, 35, 53, 0.04);
   transition: background-color 150ms, box-shadow 150ms;
+}
+
+.side-panel__scroll {
+  flex: 1;
+  min-width: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  padding: 20px 16px;
 }
 
 .side-panel h2 {
@@ -138,24 +145,27 @@ body,
   box-shadow: inset 0 0 0 2px var(--danger);
 }
 
-.side-panel--discard > * {
+.side-panel--discard .side-panel__scroll {
   opacity: 0.35;
 }
 
-.side-panel--discard > .discard-overlay {
-  opacity: 1;
-}
-
 .discard-overlay {
-  position: absolute;
+  position: absolute; /* the panel itself doesn't scroll, so this always covers the visible panel */
   inset: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 16px;
-  font-weight: 650;
-  color: var(--danger);
   pointer-events: none;
+}
+
+.discard-overlay span {
+  padding: 8px 16px;
+  font-size: 15px;
+  font-weight: 650;
+  color: #fff;
+  background: var(--danger);
+  border-radius: 999px;
+  box-shadow: var(--shadow-md);
 }
 
 .palette {
@@ -452,6 +462,41 @@ body,
   background: transparent;
 }
 
+/* End grips: drag an edge end onto a node to reconnect, onto the panel to delete. */
+.edge-grip {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  pointer-events: all;
+  cursor: grab;
+  touch-action: none;
+}
+
+.edge-grip::after {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  background: var(--surface);
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  opacity: 0;
+  transition: opacity 120ms;
+}
+
+.edge-grip:hover::after,
+.edge-grip.is-visible::after {
+  opacity: 1;
+}
+
+.edge-grip.is-dragging {
+  cursor: grabbing;
+}
+
+.edge-grip.is-dragging::after {
+  background: var(--accent);
+}
+
 /* ---------- Edge picker ---------- */
 
 .side-panel section + section {
@@ -522,6 +567,9 @@ body,
 @media (max-width: 900px) {
   .side-panel {
     flex-basis: 190px;
+  }
+
+  .side-panel__scroll {
     padding: 16px 12px;
   }
 
@@ -551,6 +599,9 @@ body,
 
   .side-panel {
     flex-basis: 156px;
+  }
+
+  .side-panel__scroll {
     padding: 12px 10px;
   }
 
@@ -603,7 +654,7 @@ body,
     font-size: 12px;
   }
 
-  .side-panel {
+  .side-panel__scroll {
     padding-top: 12px;
     padding-bottom: 12px;
   }

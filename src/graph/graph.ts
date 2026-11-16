@@ -212,3 +212,26 @@ export function deleteEdge(graph: Graph, edgeId: string): Graph {
   if (!graph.edges.some((e) => e.id === edgeId)) return graph
   return { ...graph, edges: graph.edges.filter((e) => e.id !== edgeId) }
 }
+
+export type EdgeEnd = 'source' | 'target'
+
+/**
+ * Move one end of an edge to another node (or to the other end's node, making a self-loop).
+ * The edge keeps its id, type and weight. The parallel-edge rule applies, ignoring the edge itself.
+ * Dropping the end back on the node it already had is a no-op.
+ */
+export function reconnectEdge(graph: Graph, edgeId: string, end: EdgeEnd, nodeId: string): Result<GraphEdge> {
+  const edge = graph.edges.find((e) => e.id === edgeId)
+  if (!edge) return { ok: false, error: MESSAGES.unknownEdge }
+  if (!graph.nodes.some((n) => n.id === nodeId)) return { ok: false, error: MESSAGES.unknownNode }
+  if (edge[end] === nodeId) return { ok: true, value: edge, graph }
+  const moved = { ...edge, [end]: nodeId }
+  if (wouldBeParallel(graph, moved.source, moved.target, moved.directed, edge.id)) {
+    return { ok: false, error: MESSAGES.alreadyConnected }
+  }
+  return {
+    ok: true,
+    value: moved,
+    graph: { ...graph, edges: graph.edges.map((e) => (e.id === edgeId ? moved : e)) },
+  }
+}
