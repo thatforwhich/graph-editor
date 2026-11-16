@@ -19,7 +19,7 @@ Owner: Andreas. Built by the agent on agentbox, one milestone per pull request.
 |---|---|---|
 | Start | Circle with a short incoming arrow (state-machine convention) | **At most one** in the diagram. Dropping a second one is refused with a short visible message ("Only one start node allowed") and nothing is added |
 | State | Plain circle | Any number |
-| End | Double circle | Any number |
+| End | Double circle | **At most one** in the diagram. Dropping a second one is refused with a short visible message ("Only one end node allowed") and nothing is added |
 
 - **Adding:** drag a node kind from the panel and drop it on the canvas: it appears where it was dropped.
 - **Label:** auto-assigned `q0`, `q1`, `q2`, … (smallest n such that no current node is labeled `qn`; numbers of deleted or renamed nodes may be reused). Double-click a node to edit its label; Enter or click away saves; Escape cancels; an empty label is refused (keeps the old one). Labels need not be unique.
@@ -45,7 +45,7 @@ Owner: Andreas. Built by the agent on agentbox, one milestone per pull request.
 - **Node:** drag a node from the canvas and release it over the side panel → the node and **all its edges** are removed. Released anywhere else on the canvas → it just moves.
 - **Edge:** drag either end of an edge (its endpoint) and release it over the side panel → the edge is removed. Released on another valid node → the edge is reconnected there (same parallel-edge rules apply). Released on empty canvas → no change.
 - **Keyboard (extra):** select a node or edge and press Delete or Backspace to remove it (not while editing a label).
-- Deleting the start node frees the slot: a new start node can then be added.
+- Deleting the start (or end) node frees the slot: a new start (or end) node can then be added.
 
 ## 5. Out of scope for v1
 
@@ -60,7 +60,7 @@ Saving/loading (the diagram resets on reload) · undo/redo · multi-select · si
 ## 7. Acceptance checklist (whole v1)
 
 1. Drag Start, State, End onto the canvas → three nodes with labels q0, q1, q2 and the right looks.
-2. A second Start is refused with a message.
+2. A second Start, or a second End, is refused with a message.
 3. With each of the four edge types, connect two nodes → arrowheads/labels match the type.
 4. A weighted edge's weight can be changed to `-2`; `abc` and `2.5` are refused and the old weight stays.
 5. A self-loop on a node is clearly visible, with arrow/weight as its type requires.

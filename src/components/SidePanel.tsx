@@ -25,7 +25,7 @@ export const SidePanel = forwardRef<HTMLElement, SidePanelProps>(function SidePa
       <section>
         <h2>Nodes</h2>
         <div className="palette">
-          {NODE_KINDS.map(({ kind, title }) => (
+          {NODE_KINDS.map(({ kind, title, note }) => (
             <div
               key={kind}
               className={`palette-item palette-item--${kind}`}
@@ -34,7 +34,8 @@ export const SidePanel = forwardRef<HTMLElement, SidePanelProps>(function SidePa
               title={`Drag onto the canvas to add a ${title} node`}
             >
               <span className={`palette-icon palette-icon--${kind}`} aria-hidden="true" />
-              {title}
+              <span className="palette-item__title">{title}</span>
+              {note && <span className="palette-item__note">{note}</span>}
             </div>
           ))}
         </div>

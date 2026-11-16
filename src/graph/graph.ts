@@ -36,6 +36,7 @@ export type Result<T> = { ok: true; graph: Graph; value: T } | { ok: false; erro
 
 export const MESSAGES = {
   secondStart: 'Only one start node allowed',
+  secondEnd: 'Only one end node allowed',
   emptyLabel: 'Label cannot be empty',
   unknownNode: 'Node not found',
 } as const
@@ -55,14 +56,21 @@ export function nextLabel(graph: Graph): string {
   return `q${n}`
 }
 
-export function hasStartNode(graph: Graph): boolean {
-  return graph.nodes.some((n) => n.kind === 'start')
+/** Node kinds of which the diagram may contain at most one, with the refusal message. */
+const SINGLETON_KINDS: Partial<Record<NodeKind, string>> = {
+  start: MESSAGES.secondStart,
+  end: MESSAGES.secondEnd,
 }
 
-/** Add a node of the given kind at a position. At most one start node is allowed. */
+export function hasNodeOfKind(graph: Graph, kind: NodeKind): boolean {
+  return graph.nodes.some((n) => n.kind === kind)
+}
+
+/** Add a node of the given kind at a position. At most one start and one end node are allowed. */
 export function addNode(graph: Graph, kind: NodeKind, position: Position): Result<GraphNode> {
-  if (kind === 'start' && hasStartNode(graph)) {
-    return { ok: false, error: MESSAGES.secondStart }
+  const singletonError = SINGLETON_KINDS[kind]
+  if (singletonError && hasNodeOfKind(graph, kind)) {
+    return { ok: false, error: singletonError }
   }
   const node: GraphNode = {
     id: `n${graph.nextId}`,

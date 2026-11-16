@@ -11,6 +11,7 @@ import {
 } from '@xyflow/react'
 import { addNode, deleteNode, emptyGraph, moveNode, renameNode, type Graph, type Result } from '../graph'
 import { CircleNode } from './nodes/CircleNode'
+import { Header } from './Header'
 import { SidePanel } from './SidePanel'
 import { NODE_KIND_MIME, NODE_SIZE, isNodeKind } from './dnd'
 import { syncNodes, type FlowNode } from './flowSync'
@@ -118,29 +119,32 @@ export function GraphEditor() {
   return (
     <GraphActionsContext.Provider value={actions}>
       <div className="app">
-        <SidePanel ref={panelRef} discardActive={overPanel} />
-        <main className="canvas" onDragOver={onDragOver} onDrop={onDrop}>
-          <ReactFlow<FlowNode>
-            nodes={state.nodes}
-            edges={[]}
-            nodeTypes={nodeTypes}
-            onNodesChange={onNodesChange}
-            onNodeDrag={onNodeDrag}
-            onNodeDragStop={onNodeDragStop}
-            deleteKeyCode={null}
-            zoomOnDoubleClick={false}
-            // Auto-pan would scroll the canvas while a node is dragged over the side panel.
-            autoPanOnNodeDrag={false}
-          >
-            <Background gap={20} />
-            <Controls showInteractive={false} />
-          </ReactFlow>
-          {message && (
-            <div className="message" role="status">
-              {message}
-            </div>
-          )}
-        </main>
+        <Header />
+        <div className="workspace">
+          <SidePanel ref={panelRef} discardActive={overPanel} />
+          <main className="canvas" onDragOver={onDragOver} onDrop={onDrop}>
+            <ReactFlow<FlowNode>
+              nodes={state.nodes}
+              edges={[]}
+              nodeTypes={nodeTypes}
+              onNodesChange={onNodesChange}
+              onNodeDrag={onNodeDrag}
+              onNodeDragStop={onNodeDragStop}
+              deleteKeyCode={null}
+              zoomOnDoubleClick={false}
+              // Auto-pan would scroll the canvas while a node is dragged over the side panel.
+              autoPanOnNodeDrag={false}
+            >
+              <Background gap={22} size={1.6} color="#c9cfdf" />
+              <Controls showInteractive={false} />
+            </ReactFlow>
+            {message && (
+              <div className="message" role="status">
+                {message}
+              </div>
+            )}
+          </main>
+        </div>
       </div>
     </GraphActionsContext.Provider>
   )
